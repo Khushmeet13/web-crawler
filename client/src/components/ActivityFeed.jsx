@@ -15,14 +15,20 @@ function timeAgo(ts) {
   return `${Math.round(seconds / 60)}m ago`;
 }
 
-export default function ActivityFeed({ entries, live }) {
+export default function ActivityFeed({ entries, live, jobError }) {
   const scrollRef = useRef(null);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [entries.length]);
+  }, [entries.length, jobError]);
+
+  // If the job failed before producing any stat deltas, there's nothing
+  // to diff — but the user still needs to know *something* happened.
+  const displayEntries = jobError
+    ? [...entries, { id: 'job-error', message: `job failed: ${jobError}`, tone: 'err', at: Date.now() }]
+    : entries;
 
   return (
     <div style={styles.wrap}>
@@ -36,12 +42,12 @@ export default function ActivityFeed({ entries, live }) {
         )}
       </div>
       <div ref={scrollRef} className="mono" style={styles.feed}>
-        {entries.length === 0 ? (
+        {displayEntries.length === 0 ? (
           <div style={styles.empty}>
             {live ? <span className="shimmer-text">waiting for the first page…</span> : 'no activity yet'}
           </div>
         ) : (
-          entries.map((entry) => (
+          displayEntries.map((entry) => (
             <div key={entry.id} className="rise-in" style={styles.line}>
               <span style={{ ...styles.dot, background: TONE_COLOR[entry.tone] }} />
               <span style={styles.message}>{entry.message}</span>
