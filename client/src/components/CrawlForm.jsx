@@ -119,7 +119,7 @@ export default function CrawlForm({ onJobStarted }) {
 
         <div style={styles.footer}>
           <span style={styles.hint}>Respects robots.txt and per-host crawl-delay automatically.</span>
-          <button type="submit" className="btn-primary" disabled={submitting}>
+          <button type="submit" className="btn-primary" disabled={submitting} style={{ width: '100%' }}>
             {submitting ? 'Dispatching…' : 'Dispatch crawl'}
           </button>
         </div>
@@ -129,13 +129,13 @@ export default function CrawlForm({ onJobStarted }) {
 }
 
 const styles = {
-  panel: { padding: 24 },
-  header: { display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 20 },
-  title: { margin: 0, fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em' },
-  form: { display: 'flex', flexDirection: 'column', gap: 16 },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12 },
-  footer: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' },
-  hint: { fontSize: 12, color: 'var(--text-faint)' },
+  panel: { padding: 20 },
+  header: { display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 16 },
+  title: { margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' },
+  form: { display: 'flex', flexDirection: 'column', gap: 14 },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 },
+  footer: { display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'stretch' },
+  hint: { fontSize: 11, color: 'var(--text-faint)', lineHeight: 1.4 },
   error: {
     color: 'var(--accent-coral)',
     fontSize: 13,

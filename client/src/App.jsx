@@ -3,6 +3,8 @@ import CrawlForm from './components/CrawlForm.jsx';
 import JobQueue from './components/JobQueue.jsx';
 import JobStatus from './components/JobStatus.jsx';
 import DocumentList from './components/DocumentList.jsx';
+import ActivityFeed from './components/ActivityFeed.jsx';
+import HostRadar from './components/HostRadar.jsx';
 import { getCrawlStatus } from './api.js';
 import { computeActivityEntries } from './utils/activity.js';
 
@@ -14,6 +16,8 @@ export default function App() {
   const [statuses, setStatuses] = useState({}); // id -> { status, stats, error }
   const [activityLogs, setActivityLogs] = useState({}); // id -> [{ id, message, tone, at }]
   const [selectedJobId, setSelectedJobId] = useState(null);
+  const [selectedHost, setSelectedHost] = useState(null);
+  const [loadedDocuments, setLoadedDocuments] = useState([]);
   const [refreshKey, setRefreshKey] = useState(0);
   const statusesRef = useRef(statuses);
   statusesRef.current = statuses;
@@ -23,13 +27,9 @@ export default function App() {
     setStatuses((prev) => ({ ...prev, [jobId]: { status: 'running' } }));
     setActivityLogs((prev) => ({ ...prev, [jobId]: [] }));
     setSelectedJobId(jobId);
+    setSelectedHost(null);
   }, []);
 
-  // Centralized polling: every tick, refresh the status of any job that
-  // isn't in a terminal state yet, and derive readable activity-log lines
-  // from the delta between the previous and new stats snapshot — this is
-  // what makes a 2-second poll interval feel like a live feed instead of
-  // a slideshow of static numbers.
   useEffect(() => {
     const timer = setInterval(async () => {
       const pending = jobs.filter((j) => {
@@ -72,6 +72,8 @@ export default function App() {
   }, [jobs]);
 
   const selectedJob = selectedJobId ? jobs.find((j) => j.id === selectedJobId) : null;
+  const selectedStatus = selectedJobId ? statuses[selectedJobId] : null;
+  const anyJobRunning = Object.values(statuses).some((s) => s.status === 'running');
 
   return (
     <div style={styles.page}>
@@ -84,21 +86,33 @@ export default function App() {
         </div>
       </header>
 
-      <div className="app-layout">
-        <aside style={styles.sidebar}>
-          <JobQueue jobs={jobs} statuses={statuses} selectedJobId={selectedJobId} onSelect={setSelectedJobId} />
-        </aside>
-
-        <main style={styles.main}>
+      <div className="bento-layout">
+        <div className="area-left">
           <CrawlForm onJobStarted={handleJobStarted} />
-          <JobStatus
-            jobId={selectedJobId}
-            job={selectedJobId ? statuses[selectedJobId] : null}
-            maxPages={selectedJob?.maxPages}
-            activity={selectedJobId ? activityLogs[selectedJobId] || [] : []}
+          <JobQueue jobs={jobs} statuses={statuses} selectedJobId={selectedJobId} onSelect={setSelectedJobId} />
+        </div>
+
+        <div className="area-radar panel" style={styles.radarPanel}>
+          <HostRadar
+            adaptiveDelays={selectedStatus?.stats?.adaptiveDelays}
+            documents={loadedDocuments}
+            active={anyJobRunning}
+            selectedHost={selectedHost}
+            onSelectHost={setSelectedHost}
           />
-          <DocumentList refreshKey={refreshKey} />
-        </main>
+        </div>
+
+        <div className="area-telemetry">
+          <JobStatus jobId={selectedJobId} job={selectedStatus} maxPages={selectedJob?.maxPages} />
+        </div>
+
+        <div className="area-right panel" style={styles.activityPanel}>
+          <ActivityFeed entries={selectedJobId ? activityLogs[selectedJobId] || [] : []} live={selectedStatus?.status === 'running'} />
+        </div>
+
+        <div className="area-feed">
+          <DocumentList refreshKey={refreshKey} hostFilter={selectedHost} onDocumentsLoaded={setLoadedDocuments} />
+        </div>
       </div>
     </div>
   );
@@ -107,9 +121,9 @@ export default function App() {
 const styles = {
   page: { minHeight: '100%', display: 'flex', flexDirection: 'column' },
   header: { padding: '20px 32px', borderBottom: '1px solid var(--border)' },
-  brand: { display: 'flex', alignItems: 'baseline', gap: 12, maxWidth: 1180, margin: '0 auto', width: '100%' },
+  brand: { display: 'flex', alignItems: 'baseline', gap: 12, maxWidth: 1400, margin: '0 auto', width: '100%' },
   brandMark: { fontSize: 16, fontWeight: 600, letterSpacing: '0.02em', color: 'var(--accent-green)' },
   brandTagline: { fontSize: 13, color: 'var(--text-faint)' },
-  sidebar: { minWidth: 0 },
-  main: { display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 },
+  radarPanel: { padding: 20, display: 'flex', justifyContent: 'center' },
+  activityPanel: { padding: 20 },
 };
